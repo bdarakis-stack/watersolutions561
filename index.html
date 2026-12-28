@@ -346,10 +346,11 @@ fieldset.field{border:0;margin:0 0 16px;padding:0;min-width:0}
         </ul>
       </div>
       <div class="demo-form-card">
-        <form id="driveway-demo-form" novalidate>
+        <form id="driveway-demo-form" action="https://formspree.io/f/xqpqykwr" method="POST" novalidate>
           <div class="eyebrow">Request your demo</div>
+          <input type="hidden" name="_subject" value="New Free Driveway Demo Request — Water Solutions">
           <div class="hp" aria-hidden="true">
-            <label>Leave this field blank <input type="text" name="_honey" tabindex="-1" autocomplete="off"></label>
+            <label>Leave this field blank <input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label>
           </div>
           <div class="field">
             <label for="demo-name">Name</label>
@@ -638,8 +639,8 @@ wire('copy1','msg1');wire('copy2','msg2');
 
   form.addEventListener('submit',function(e){
     e.preventDefault();
-    var honey=form.querySelector('[name="_honey"]');
-    if(honey&&honey.value) return;
+    var gotcha=form.querySelector('[name="_gotcha"]');
+    if(gotcha&&gotcha.value) return;
     if(!form.checkValidity()){
       form.reportValidity();
       return;
@@ -651,31 +652,31 @@ wire('copy1','msg1');wire('copy2','msg2');
       water:waterSource(),
       issues:selectedIssues()
     };
-    showConfirm(data,'');
-    var payload={
-      name:data.name,
-      phone:data.phone,
-      zip:data.zip,
-      water_source:data.water,
-      issues:data.issues.join(', ')||'None selected',
-      _subject:'New Free Driveway Demo Request — Water Solutions',
-      _template:'table',
-      _honey:'',
-      _captcha:'false'
-    };
-    fetch('https://formsubmit.co/ajax/bdarakis@gmail.com',{
+    var formData=new FormData(form);
+    fetch('https://formspree.io/f/xqpqykwr',{
       method:'POST',
+      body:formData,
       headers:{
-        'Content-Type':'application/json',
         'Accept':'application/json'
-      },
-      body:JSON.stringify(payload)
-    }).then(function(res){return res.json();}).then(function(json){
-      if(!json||json.success==='false'||json.success===false){
-        status.textContent='If you do not hear back, text us using the button below.';
       }
+    }).then(function(res){
+      return res.json().catch(function(){return {};}).then(function(payload){
+        return {ok:res.ok,data:payload};
+      });
+    }).then(function(result){
+      if(result.ok){
+        showConfirm(data,'');
+        return;
+      }
+      var messages=[];
+      if(result.data&&Array.isArray(result.data.errors)){
+        messages=result.data.errors.map(function(err){
+          return err&&err.message?err.message:'';
+        }).filter(Boolean);
+      }
+      showConfirm(data,messages.length?messages.join(' '):'We could not send the form. Text us now and we will get you scheduled.');
     }).catch(function(){
-      status.textContent='We could not send the form from this connection. Text us now and we will get you scheduled.';
+      showConfirm(data,'We could not send the form from this connection. Text us now and we will get you scheduled.');
     });
   });
 })();
